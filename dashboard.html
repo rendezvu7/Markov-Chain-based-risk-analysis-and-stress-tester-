@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Markov Risk Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050708; --panel:#0c1316; --panel-alt:#111a1e;
+    --overlay:rgba(111,160,194,.08); --overlay-strong:rgba(111,160,194,.16);
+    --border:rgba(111,160,194,.22); --border-lt:rgba(111,160,194,.4);
+    --ink:#c7ecd4; --ink-dim:#8fbfa0; --ink-mute:#547061;
+    --steel:#6fa0c2; --steel-lt:#9cc3dc;
+    --mint:#d3ffe0; --amber:#d8b06a; --red:#d38f83;
+    --radius:6px;
+    --sans:'Barlow',sans-serif;
+    --mono:'IBM Plex Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:400;font-size:15px;
+    background-image:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(111,160,194,.10), transparent 60%),
+      repeating-linear-gradient(115deg, rgba(111,160,194,.09) 0px, rgba(111,160,194,.09) 1.5px, transparent 1.5px, transparent 38px),
+      repeating-linear-gradient(25deg, rgba(111,160,194,.06) 0px, rgba(111,160,194,.06) 1.5px, transparent 1.5px, transparent 38px);
+  }
+  #app{display:grid;grid-template-columns:270px 1fr;min-height:100vh;}
+
+  #sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;}
+  .brand{padding:20px 18px 14px;border-bottom:1px solid var(--border);}
+  .brand h1{font-size:17px;font-weight:600;margin:0 0 3px;color:var(--mint);letter-spacing:.3px;}
+  .brand p{margin:0;font-size:11px;color:var(--ink-mute);font-family:var(--mono);}
+
+  .navgroup{padding:12px 10px;border-bottom:1px solid var(--border);}
+  .navgroup .heading{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink-mute);padding:2px 6px 8px;font-family:var(--mono);}
+  .navitem{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:var(--radius);color:var(--ink-dim);font-family:var(--sans);font-size:13.5px;padding:7px 9px;cursor:pointer;margin-bottom:2px;}
+  .navitem .t{display:flex;align-items:center;gap:8px;}
+  .navitem small{color:var(--ink-mute);font-size:10.5px;font-family:var(--mono);margin-left:14px;}
+  .navitem:hover{background:var(--overlay);border-color:var(--border-lt);color:var(--ink);}
+  .navitem.active{background:var(--overlay-strong);color:var(--mint);border-color:var(--steel);}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .dot.commodity{background:var(--amber);}
+  .dot.currency{background:var(--steel-lt);}
+
+  .ctrlgroup{padding:12px 10px;border-bottom:1px solid var(--border);}
+  .ctrlgroup label{display:block;font-size:10.5px;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;font-family:var(--mono);}
+  select,input[type=text],textarea{width:100%;background:var(--panel-alt);color:var(--ink);border:1px solid var(--border-lt);border-radius:var(--radius);padding:7px 9px;font-family:var(--sans);font-size:12.5px;}
+  select:focus,input:focus,textarea:focus{outline:1px solid var(--steel);}
+  textarea{resize:vertical;min-height:52px;}
+  button.btn{width:100%;background:var(--overlay);color:var(--mint);border:1px solid var(--steel);border-radius:var(--radius);padding:7px 9px;font-family:var(--sans);font-size:12.5px;cursor:pointer;margin-top:6px;}
+  button.btn:hover{background:var(--overlay-strong);}
+
+  .about-body{font-size:12px;line-height:1.7;color:var(--ink-dim);padding-top:6px;}
+  details{margin-top:2px;}
+  summary{cursor:pointer;color:var(--ink-dim);font-size:11px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary:before{content:'+ ';color:var(--steel-lt);}
+  details[open] summary:before{content:'\2212 ';}
+
+  main{padding:36px 24px 64px;}
+  .wrap{max-width:700px;margin:0 auto;}
+  h2{font-family:var(--sans);font-weight:600;font-size:26px;margin:0 0 2px;color:var(--mint);}
+  .subhead{font-family:var(--mono);font-size:12px;color:var(--ink-mute);margin:0 0 20px;letter-spacing:.3px;}
+  h3{font-size:11px;font-weight:600;color:var(--steel-lt);text-transform:uppercase;letter-spacing:.6px;margin:26px 0 10px;font-family:var(--mono);}
+  p.note{color:var(--ink-dim);font-size:13.5px;line-height:1.75;margin:4px 0 18px;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+  .card .lbl{font-size:10px;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;font-family:var(--mono);}
+  .card .val{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--steel-lt);}
+
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin-bottom:8px;background:var(--panel);border:1px solid var(--border);}
+  th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--border);}
+  th{color:var(--ink-mute);font-weight:600;text-transform:uppercase;font-size:9.5px;letter-spacing:.4px;background:var(--panel-alt);}
+  td:first-child,th:first-child{text-align:left;color:var(--ink-dim);}
+  tr:last-child td{border-bottom:none;}
+
+  .dialogue{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;position:relative;}
+  .dialogue:before{content:'';position:absolute;left:22px;top:-7px;width:12px;height:12px;background:var(--panel);border-left:1px solid var(--border);border-top:1px solid var(--border);transform:rotate(45deg);}
+  .dialogue .who{font-family:var(--mono);font-size:10px;color:var(--steel-lt);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+  .dialogue p{margin:0 0 10px;line-height:1.75;font-size:13.5px;color:var(--ink);}
+  .dialogue p:last-child{margin-bottom:0;}
+  .dialogue b{color:var(--mint);font-weight:600;}
+
+  .chartlist{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+  .chartrow{border-bottom:1px solid var(--border);}
+  .chartrow:last-child{border-bottom:none;}
+  .chartrow summary{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--panel);font-family:var(--sans);font-size:13.5px;color:var(--ink);}
+  .chartrow summary:before{content:'\25B8  ';color:var(--steel-lt);}
+  .chartrow[open] summary:before{content:'\25BE  ';}
+  .chartrow summary .capt{color:var(--ink-mute);font-size:11px;font-family:var(--mono);}
+  .chartrow .imgwrap{padding:12px 16px 16px;background:var(--panel-alt);}
+  .chartrow img{width:100%;border-radius:var(--radius);background:#f4f4f0;display:block;}
+  .missing{padding:38px;text-align:center;color:var(--ink-mute);font-size:11.5px;font-family:var(--mono);}
+
+  .rankbar{display:flex;align-items:center;gap:8px;}
+  .rankbar .track{flex:1;height:5px;background:var(--panel-alt);border:1px solid var(--border);border-radius:2px;overflow:hidden;}
+  .rankbar .fill{height:100%;background:var(--steel);}
+
+  #status{color:var(--ink-mute);font-size:12.5px;padding:60px 30px;line-height:1.9;font-family:var(--mono);}
+  code{background:var(--panel-alt);border:1px solid var(--border);padding:1px 5px;border-radius:2px;font-family:var(--mono);color:var(--mint);}
+
+  .chartrow img, #priceImg{cursor:zoom-in;}
+  #lightbox{display:none;position:fixed;inset:0;background:rgba(2,4,5,.88);z-index:100;align-items:center;justify-content:center;flex-direction:column;}
+  #lightbox.open{display:flex;}
+  #lbToolbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;}
+  #lbToolbar span{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin-right:8px;}
+  #lbToolbar button{background:var(--overlay);color:var(--mint);border:1px solid var(--steel);border-radius:var(--radius);padding:5px 11px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+  #lbToolbar button:hover{background:var(--overlay-strong);}
+  #lbToolbar a{color:var(--steel-lt);text-decoration:none;font-family:var(--mono);font-size:12px;border:1px solid var(--border-lt);border-radius:var(--radius);padding:5px 11px;}
+  #lbToolbar a:hover{color:var(--mint);border-color:var(--steel);}
+  #lbFrame{max-width:90vw;max-height:78vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);background:#f4f4f0;}
+  #lbImg{display:block;transition:transform .15s ease;transform-origin:top left;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><h1>Markov risk terminal</h1><p>chain / inequality / regime</p></div>
+
+    <div class="navgroup">
+      <div class="heading">Explore</div>
+      <div id="navMain"></div>
+    </div>
+    <div class="navgroup"><div class="heading">Assets</div><div id="navTickers"></div></div>
+    <div class="ctrlgroup" id="ctrlGroup"></div>
+
+    <div class="navgroup">
+      <details>
+        <summary>What is this site?</summary>
+        <div class="about-body">
+          This is a small research tool that watches how commodity and currency prices move day to day, sorts each day into "down", "flat" or "up", and measures how often one kind of day follows another &mdash; that's the Markov chain. It also checks two classic, distribution-free math rules (Markov's and Chebyshev's inequalities) that guarantee a worst-case ceiling on how often a big price swing can happen, and compares that ceiling to what actually happened historically. Separately, a Hidden Markov Model looks for stretches of calm vs. turbulent trading without being told where they are. None of this predicts future prices &mdash; it describes historical behavior and worst-case risk bounds.
+        </div>
+      </details>
+    </div>
+
+    <div class="navgroup">
+      <div class="heading">Request an asset</div>
+      <input type="text" id="reqTicker" placeholder="e.g. Silver, SI=F">
+      <textarea id="reqNote" placeholder="Why add it? (optional)"></textarea>
+      <button class="btn" id="reqBtn">Submit request</button>
+      <div class="about-body" id="reqStatus" style="display:none;">Drafted &mdash; opens your email client.</div>
+    </div>
+  </aside>
+  <main id="main"><div id="status">Connecting to Server.json&hellip;</div></main>
+</div>
+
+<div id="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <div id="lbToolbar">
+    <span id="lbCaption"></span>
+    <button onclick="zoomLightbox(-0.25)">&minus;</button>
+    <button onclick="zoomLightbox(0.25)">+</button>
+    <button onclick="zoomLightbox(0,true)">Reset</button>
+    <a id="lbDownload" download>Download</a>
+    <button onclick="closeLightbox()">Close</button>
+  </div>
+  <div id="lbFrame"><img id="lbImg"></div>
+</div>
+
+<script>
+const CURRENCY = new Set(["EURUSD=X","CNYUSD=X","JPY=X","GBP=X"]);
+const STATE_NAMES = ["Down","Flat","Up"];
+const ASSET_NAMES = {
+  "CL=F":"Crude oil (WTI)", "GC=F":"Gold", "NG=F":"Natural gas", "HG=F":"Copper",
+  "EURUSD=X":"Euro / US dollar", "CNYUSD=X":"Chinese yuan / US dollar",
+  "JPY=X":"US dollar / Japanese yen", "GBP=X":"British pound / US dollar"
+};
+const PERIODS = [["1y","1 year"],["3y","3 years"],["5y","5 years"]];
+let DATA = null, VIEW = "overview", SORT_KEY = "gap", PRICE_PERIOD = "5y";
+
+let lbScale = 1;
+function openLightbox(src, caption){
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lbCaption').textContent = caption;
+  document.getElementById('lbDownload').href = src;
+  lbScale = 1;
+  document.getElementById('lbImg').style.transform = 'scale(1)';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('open');
+}
+function zoomLightbox(delta, reset){
+  lbScale = reset ? 1 : Math.min(3, Math.max(0.5, lbScale + delta));
+  document.getElementById('lbImg').style.transform = `scale(${lbScale})`;
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeLightbox(); });
+
+async function boot(){
+  try{
+    const res = await fetch('http://localhost:8000/api/results');
+    if(!res.ok) throw new Error(res.status);
+    DATA = await res.json();
+    renderNav();
+    render();
+    setInterval(async () => {
+
+      try {
+
+        const res = await fetch("http://localhost:8000/api/results");
+
+        if (!res.ok) return;
+
+        DATA = await res.json();
+
+        render();
+
+      }
+
+      catch (err) {
+        console.log("Auto-refresh failed.");
+      }
+
+    }, 60000);
+  }catch(e){
+    document.getElementById('status').innerHTML =
+      "Couldn't load <code>results.json</code>.<br><br>Browsers block <code>fetch()</code> from reading local files directly &mdash; serve this folder:<br>" +
+      "<code>python -m http.server</code> then open <code>http://localhost:8000/dashboard.html</code><br><br>" +
+      "results.json and graph_results/ must sit alongside this file.";
+  }
+  document.getElementById('reqBtn').onclick = async () => {
+
+    const ticker = document.getElementById("reqTicker").value.trim();
+    const note = document.getElementById("reqNote").value.trim();
+
+    if (!ticker) return;
+
+    const status = document.getElementById("reqStatus");
+
+    status.style.display = "block";
+    status.innerHTML = "Submitting request...";
+
+    try {
+
+      const response = await fetch(
+        "http://localhost:8000/api/request-asset",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ticker: ticker,
+            note: note
+          })
+        }
+      );
+
+      if (!response.ok)
+        throw new Error("Request failed");
+
+      const data = await response.json();
+
+      status.innerHTML =
+        `✔ ${data.ticker} queued for processing.`;
+
+    }
+
+    catch (err) {
+
+      status.innerHTML =
+        "Unable to contact backend.";
+
+    }
+
+  };
+}
+
+function renderNav(){
+  const tickers = Object.keys(DATA);
+  const navMain = document.getElementById('navMain');
+  const navT = document.getElementById('navTickers');
+  const item = (id,label,sub,dotCls) => {
+    const b = document.createElement('button');
+    b.className = 'navitem'; b.dataset.id = id;
+    b.innerHTML = `<span class="t">${dotCls?`<span class="dot ${dotCls}"></span>`:''}${label}</span>${sub?`<small>${sub}</small>`:''}`;
+    b.onclick = () => { VIEW = id; render(); };
+    return b;
+  };
+  navMain.appendChild(item('overview','Overview'));
+  navMain.appendChild(item('compare','Compare assets'));
+  tickers.forEach(t => navT.appendChild(item(t, ASSET_NAMES[t] || t, t, CURRENCY.has(t) ? 'currency' : 'commodity')));
+}
+
+function setActive(){
+  document.querySelectorAll('.navitem').forEach(b=>{
+    b.classList.toggle('active', b.dataset.id === VIEW);
+  });
+}
+
+function fmt(x, d=3){ return (typeof x === 'number') ? x.toFixed(d) : x; }
+
+function momentumScore(P){ let n=P.length,s=0; for(let i=0;i<n;i++) s+=P[i][i]; return (s/n)-(1/n); }
+function regimeStickiness(T){ let n=T.length,s=0; for(let i=0;i<n;i++) s+=T[i][i]; return s/n; }
+function tailGap(d){
+  const th=d.chebyshev_theoretical, em=d.chebyshev_empirical, i=th.length-1;
+  return em[i] > 0 ? th[i]/em[i] : th[i]/0.0001;
+}
+function overviewRows(){
+  return Object.entries(DATA).map(([ticker,d]) => ({
+    ticker, name: ASSET_NAMES[ticker]||ticker,
+    momentum: momentumScore(d.P), stickiness: regimeStickiness(d.hmm_transition_matrix), gap: tailGap(d)
+  }));
+}
+
+
+function inferenceText(ticker, d){
+  const mom = momentumScore(d.P), stick = regimeStickiness(d.hmm_transition_matrix), gap = tailGap(d);
+  const isFx = CURRENCY.has(ticker);
+  const dirLine = Math.abs(mom) < 0.03
+    ? `Knowing whether today was an up day or down day tells you almost nothing about tomorrow &mdash; price moves here look close to a coin flip.`
+    : `Today's move has some pull on tomorrow's &mdash; a mild tendency to keep going the same way, or bounce back, rather than being pure chance.`;
+  const regimeLine = stick > 0.9
+    ? `Calm and turbulent stretches, once they start, tend to last &mdash; a volatile week is more likely to be followed by another volatile week than by a sudden return to normal.`
+    : `Calm and turbulent stretches don't last very long here &mdash; the market shifts between them fairly easily.`;
+  const gapPct = (100/gap).toFixed(1);
+  const gapLine = `The worst-case math rule allows for far more big swings than actually happened &mdash; real large moves occurred only about <b>${gapPct}%</b> as often as the rule's ceiling permits.`;
+  const mgmt = `In practical terms: day-to-day planning can lean on what actually happened, while the stricter worst-case number is better kept in reserve as a cushion in case conditions change.`;
+  const fxNote = isFx && stick < 0.5
+    ? ` Compared with the commodities in this set, this currency pair snaps out of turbulent periods faster &mdash; typical of a deep, heavily-traded market.`
+    : '';
+  return `${dirLine} ${regimeLine} ${gapLine}${fxNote} ${mgmt}`;
+}
+
+function matrixDialogue(ticker, d){
+  const names = STATE_NAMES;
+  const P = d.P;
+  // find the most likely "next state" for each starting state
+  const lines = names.map((from,i) => {
+    let best=0; for(let j=1;j<3;j++) if(P[i][j]>P[i][best]) best=j;
+    const pct = (P[i][best]*100).toFixed(0);
+    return `starting from a <b>${from.toLowerCase()}</b> day, the single likeliest next day is <b>${names[best].toLowerCase()}</b> (${pct}%)`;
+  });
+  return `<p>The transition matrix is just a record of what tends to follow what. Here, ${lines[0]}; ${lines[1]}; and ${lines[2]}. If every outcome were pure chance, each of those numbers would sit near 33% &mdash; how far they drift from that is the whole story.</p>`;
+}
+
+const PLOTS = [
+  ["returns_hist","Returns distribution","Spread of daily percentage moves"],
+  ["transition_matrix","State transition matrix","Down / flat / up handoff probabilities"],
+  ["hmm_regimes","Calm vs turbulent regimes","Price with detected regimes shaded"],
+  ["markov_inequality","Markov's inequality","Worst-case vs actual, absolute moves"],
+  ["chebyshev_inequality","Chebyshev's inequality","Worst-case vs actual, standard deviations"]
+];
+
+function chartList(ticker){
+  return `<div class="chartlist">${PLOTS.map(([n,label,capt])=>`
+    <details class="chartrow">
+      <summary><span>${label}</span><span class="capt">${capt}</span></summary>
+      <div class="imgwrap">
+        <img src="http://localhost:8000/graph_results/${n}_${ticker}.png?t=${Date.now()}" alt="${label} for ${ticker}"
+             onclick="openLightbox(this.src, '${label} \u2014 ${ticker}')"
+             onerror="this.parentElement.innerHTML='<div class=missing>Image not found &mdash; check graph_results/</div>'">
+      </div>
+    </details>`).join('')}</div>`;
+}
+
+function render(){
+  setActive();
+  const ctrl = document.getElementById('ctrlGroup');
+  ctrl.innerHTML = '';
+  const main = document.getElementById('main');
+
+  if(VIEW === 'overview'){
+    ctrl.innerHTML = `<label>Sort by</label>
+      <select id="sortSel">
+        <option value="gap">Tail gap</option>
+        <option value="stickiness">Regime stickiness</option>
+        <option value="momentum">Momentum</option>
+      </select>`;
+    document.getElementById('sortSel').value = SORT_KEY;
+    document.getElementById('sortSel').onchange = e => { SORT_KEY = e.target.value; render(); };
+    main.innerHTML = renderOverview();
+    return;
+  }
+  if(VIEW === 'compare'){ main.innerHTML = renderCompareShell(); wireCompare(); return; }
+
+  ctrl.innerHTML = `<label>Price chart period</label>
+    <select id="periodSel">${PERIODS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`;
+  const psel = document.getElementById('periodSel');
+  psel.value = PRICE_PERIOD;
+  psel.onchange = e => { PRICE_PERIOD = e.target.value; updatePriceImg(VIEW); };
+  main.innerHTML = renderTicker(VIEW);
+}
+
+function updatePriceImg(ticker){
+  const img = document.getElementById('priceImg');
+  if(!img) return;
+  img.src = `http://localhost:8000/graph_results/price_${PRICE_PERIOD}_${ticker}.png?t=${Date.now()}`;
+}
+
+function renderOverview(){
+  let rows = overviewRows();
+  rows.sort((a,b) => Math.abs(b[SORT_KEY]) - Math.abs(a[SORT_KEY]));
+  const best = rows.reduce((a,b)=> b.gap>a.gap?b:a, rows[0]);
+  const worst = rows.reduce((a,b)=> b.gap<a.gap?b:a, rows[0]);
+  return `
+  <div class="wrap">
+  <h2>Cross-asset overview</h2>
+  <p class="subhead">${rows.length} assets &middot; ranked by ${SORT_KEY}</p>
+  <p class="note">Momentum is how much a day's direction leans on the day before &mdash; near zero means it's close to a coin flip. Regime stickiness is how long calm or turbulent stretches tend to last. Tail gap shows how many times more often the worst-case math rule allows a big move than actually happened.</p>
+
+  <div class="dialogue">
+    <div class="who">In plain terms</div>
+    <p><b>${best.name}</b> (${best.ticker}) has the widest gap between the worst-case rule and reality &mdash; its historical moves have been unusually mild compared to what the math technically allows for. <b>${worst.name}</b> (${worst.ticker}) sits closest to its worst-case ceiling, meaning its actual swings have come closer to testing that limit than any other asset here.</p>
+  </div>
+
+  <table>
+    <tr><th>Asset</th><th>Ticker</th><th>Momentum</th><th>Regime stickiness</th><th>Tail gap (x)</th></tr>
+    ${rows.map(r=>`<tr>
+      <td>${r.name}</td><td>${r.ticker}</td>
+      <td>${fmt(r.momentum,3)}</td>
+      <td><div class="rankbar"><span>${fmt(r.stickiness,3)}</span><div class="track"><div class="fill" style="width:${(r.stickiness*100).toFixed(0)}%"></div></div></div></td>
+      <td>${fmt(r.gap,1)}</td>
+    </tr>`).join('')}
+  </table>
+  <p class="note">Pick an asset from the sidebar for the full picture, in plain language, with charts a click away.</p>
+  </div>`;
+}
+
+function renderCompareShell(){
+  const tickers = Object.keys(DATA);
+  const opts = () => tickers.map(x=>`<option value="${x}">${ASSET_NAMES[x]||x} (${x})</option>`).join('');
+  return `
+  <div class="wrap">
+  <h2>Compare two assets</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr;">
+    <select id="cmpA">${opts()}</select>
+    <select id="cmpB">${opts()}</select>
+  </div>
+  <div id="cmpBody"></div>
+  </div>`;
+}
+
+function wireCompare(){
+  const a = document.getElementById('cmpA'), b = document.getElementById('cmpB');
+  const tickers = Object.keys(DATA);
+  if(tickers.length>1) b.value = tickers[1];
+  const draw = () => {
+    document.getElementById('cmpBody').innerHTML =
+      `<div class="grid" style="grid-template-columns:1fr 1fr;">
+        ${[a.value,b.value].map(t=>{
+          const d = DATA[t];
+          return `<div class="card">
+            <div class="lbl">${ASSET_NAMES[t]||t}</div>
+            <table style="margin-top:8px;">
+              <tr><td>Momentum</td><td>${fmt(momentumScore(d.P),3)}</td></tr>
+              <tr><td>Regime stickiness</td><td>${fmt(regimeStickiness(d.hmm_transition_matrix),3)}</td></tr>
+              <tr><td>Tail gap (x)</td><td>${fmt(tailGap(d),1)}</td></tr>
+              <tr><td>Stationary &pi;</td><td>${d.pi.map(v=>fmt(v,2)).join(', ')}</td></tr>
+            </table>
+          </div>`;
+        }).join('')}
+      </div>`;
+  };
+  a.onchange = draw; b.onchange = draw; draw();
+}
+
+function renderTicker(ticker){
+  const d = DATA[ticker];
+  return `
+  <div class="wrap">
+  <h2>${ASSET_NAMES[ticker] || ticker}</h2>
+  <p class="subhead">${ticker}</p>
+
+  <div class="chartlist" style="margin-bottom:18px;">
+    <details class="chartrow" open>
+      <summary><span>Price</span><span class="capt">Adjust the period from the sidebar</span></summary>
+      <div class="imgwrap"><img id="priceImg" src="http://localhost:8000/graph_results/price_${PRICE_PERIOD}_${ticker}.png?t=${Date.now()}"
+        alt="Price chart for ${ticker}"
+        onclick="openLightbox(this.src, 'Price \u2014 ${ticker}')"
+        onerror="this.parentElement.innerHTML='<div class=missing>Image not found for this period &mdash; check graph_results/</div>'"></div>
+    </details>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="lbl">Momentum</div><div class="val">${fmt(momentumScore(d.P),3)}</div></div>
+    <div class="card"><div class="lbl">Regime stickiness</div><div class="val">${fmt(regimeStickiness(d.hmm_transition_matrix),3)}</div></div>
+    <div class="card"><div class="lbl">Tail gap (x)</div><div class="val">${fmt(tailGap(d),1)}</div></div>
+    <div class="card"><div class="lbl">HMM regimes</div><div class="val">${d.hmm_transition_matrix.length}</div></div>
+  </div>
+
+  <h3>What this means</h3>
+  <div class="dialogue"><div class="who">In plain terms</div><p>${inferenceText(ticker,d)}</p></div>
+
+  <h3>The transition matrix, explained</h3>
+  <div class="dialogue">${matrixDialogue(ticker,d)}</div>
+  <table>
+    <tr><th></th>${STATE_NAMES.map(s=>`<th>${s}</th>`).join('')}</tr>
+    ${d.P.map((row,i)=>`<tr><td>${STATE_NAMES[i]}</td>${row.map(v=>`<td>${fmt(v,3)}</td>`).join('')}</tr>`).join('')}
+  </table>
+
+  <h3>Charts and plots</h3>
+  ${chartList(ticker)}
+  </div>
+  `;
+}
+
+boot();
+</script>
+</body>
+</html>
